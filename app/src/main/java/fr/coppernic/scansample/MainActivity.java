@@ -58,7 +58,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 //ask permission for Android 8 and upper
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (needsBarcodePermission()) {
                     requestPermissions(new String[]{BARCODE_PERMISSION}, BARCODE_CODE_PERMISSION);
                 } else {
                     startScan();
@@ -70,7 +70,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 //ask permission for Android 8 and upper
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (needsBarcodePermission()) {
                     requestPermissions(new String[]{BARCODE_PERMISSION},
                             BARCODE_SERVICE_CODE_PERMISSION);
                 } else {
@@ -254,6 +254,23 @@ public class MainActivity extends AppCompatActivity {
                 }
                 break;
         }
+    }
+
+    /**
+     * The barcode permission must be requested only on devices whose BarcodeManager declares it
+     * (Android 8+). Newer BarcodeManager versions (e.g. Access-ER Android 14) do not declare it,
+     * so requesting it would always be denied.
+     */
+    private boolean needsBarcodePermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return false;
+        }
+        try {
+            getPackageManager().getPermissionInfo(BARCODE_PERMISSION, 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+        return checkSelfPermission(BARCODE_PERMISSION) != PackageManager.PERMISSION_GRANTED;
     }
 
     private void scanSuccess(Intent intent) {
