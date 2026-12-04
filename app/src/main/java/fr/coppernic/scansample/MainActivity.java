@@ -316,23 +316,10 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * Temporary until CpcUtils OsHelper.getTriggerKey() is updated : on Access Android 14,
-     * 293 (KEYCODE_VIDEO_APP_5) is dropped by the framework, the pistol grip trigger is
-     * injected by the remapping app as KEYCODE_BUTTON_6.
-     */
-    private static int getTriggerKey() {
-        int triggerKey = OsHelper.getTriggerKey();
-        if (triggerKey == 293 && Build.VERSION.SDK_INT >= 34) {
-            return KeyEvent.KEYCODE_BUTTON_6;
-        }
-        return triggerKey;
-    }
-
     boolean scanIsStopped = true;
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent keyEvent) {
-        if (keyCode == getTriggerKey()) {
+        if (keyCode == OsHelper.getTriggerKey()) {
             // Used with Pistol trigger
             if (scanIsStopped) {
                 startScan();
@@ -344,7 +331,7 @@ public class MainActivity extends AppCompatActivity {
     }
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent keyEvent) {
-        if (keyCode == getTriggerKey()) {
+        if (keyCode == OsHelper.getTriggerKey()) {
             // Used with Pistol trigger
             stopScan();
             scanIsStopped = true;
