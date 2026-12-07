@@ -11,6 +11,26 @@ Prerequisites
 
 CpcSystemServices from version 2.0.4 needs to be installed on the device.
 
+Versions
+--------
+
+ScanSample 2.0.0 is built and tested with:
+
+| Component | Version |
+|-----------|---------|
+| CpcUtilsLib (`fr.coppernic.sdk.cpcutils:CpcUtilsLib`) | 6.21.0 |
+| CpcCore (`fr.coppernic.sdk.core:CpcCore`) | 4.0.4 |
+| Barcode service on Access ER Android 14 (`fr.coppernic.features.barcode.access14`) | 2.0.2 |
+
+The `res` extra of `fr.coppernic.intent.scanfailed` is the ordinal of `CpcResult.RESULT`.
+CpcUtilsLib 6.21.0 inserts `MUTE_CARD` at 21, so every result from 21 is shifted
+(`CANCELLED` is 23, it was 22 before). Decode `res` with the same CpcUtilsLib version as the
+Barcode service: 6.21.0 for Barcode service 2.0.2. `OK`, `ERROR`, `BUSY` and `TIMEOUT` are not
+affected.
+
+On Access Android 14, the pistol grip trigger is `OsHelper.getTriggerKey()` (CpcCore 4.0.4),
+that is `KEYCODE_BUTTON_6`, injected by the remapping app when the pistol grip is not mapped.
+
 Trig a barcode
 --------------
 
