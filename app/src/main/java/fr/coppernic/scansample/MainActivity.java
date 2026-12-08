@@ -20,6 +20,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import fr.coppernic.sdk.utils.core.CpcResult.RESULT;
 import fr.coppernic.sdk.utils.helpers.OsHelper;
 import timber.log.Timber;
@@ -38,6 +39,12 @@ public class MainActivity extends AppCompatActivity {
     public static final String KEY_RESULT = "res";
     public static final String KEY_PACKAGE = "package";
     private static final String BARCODE_PERMISSION = "fr.coppernic.permission.BARCODE";
+    /**
+     * Base of the Barcode service package on Access. Resolved with
+     * OsHelper.getSystemServicePackage(), like the Barcode client: fr.coppernic.features.barcode.access14
+     * on Access Android 14.
+     */
+    private static final String BARCODE_SERVICE_PACKAGE_BASE = "fr.coppernic.features.barcode.access";
     private static final int BARCODE_SERVICE_CODE_PERMISSION = 41;
     private static final int BARCODE_CODE_PERMISSION = 42;
     private static final int BARCODE_SERVICE_TIMEOUT = 5000;
@@ -90,8 +97,8 @@ public class MainActivity extends AppCompatActivity {
                         || keyCode == KeyEvent.KEYCODE_SPACE;
             }
         });
-        AndroidInteractor androidInteractor = new AndroidInteractor(getApplicationContext());
-        packageName = androidInteractor.loadPackage();
+        packageName = getBarcodeServicePackage();
+        Timber.d("Barcode service package : %s", packageName);
         if (packageName.contains("service")) {
             isConeV1 = true;
         }
@@ -232,7 +239,23 @@ public class MainActivity extends AppCompatActivity {
         filter.addAction(ACTION_SCAN_ERROR);
         filter.addAction(INTENT_SERVICE_STARTED);
         filter.addAction(INTENT_SERVICE_STOPPED);
-        registerReceiver(serviceResult, filter);
+        // Broadcasts are sent by the Barcode service, another application
+        ContextCompat.registerReceiver(this, serviceResult, filter, ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    /**
+     * Gets the package of the Barcode service, the same way as the Barcode client.
+     * <p>
+     * OsHelper.getSystemServicePackage() returns the package of the application when no service
+     * is found (device other than Access) : the package is then searched among the installed
+     * Barcode Manager and CpcSystemServices applications.
+     */
+    private String getBarcodeServicePackage() {
+        String servicePackage = OsHelper.getSystemServicePackage(this, BARCODE_SERVICE_PACKAGE_BASE);
+        if (!getPackageName().equals(servicePackage)) {
+            return servicePackage;
+        }
+        return new AndroidInteractor(getApplicationContext()).loadPackage();
     }
 
     @Override
