@@ -46,7 +46,7 @@ In the settings, go to remap key & shortcuts (may change on different devices), 
 
 ```java
 Intent scanIntent = new Intent();
-scanIntent.setPackage(SERVICE_PACKAGE_NAME);
+scanIntent.setPackage(OsHelper.getSystemServicePackage(context, SERVICE_PACKAGE_BASE));
 scanIntent.setAction(INTENT_ACTION_SCAN);
 scanIntent.putExtra(KEY_PACKAGE, this.getPackageName());
 ComponentName info = this.startService(scanIntent);
@@ -60,12 +60,29 @@ if (info != null) {
 where:
 
 ```java
-// With Barcode Manager App (C-One²)
-private static final String SERVICE_PACKAGE_NAME = "fr.coppernic.features.barcode.conen"; //conen for C-One², idplatform for ID Platform, ...
-// With CpcSystemServices
-private static final String SERVICE_PACKAGE_NAME = "fr.coppernic.service.cfive"; //cfive for C-five, ceight for C-eight, cone for C-One
+// Barcode service on Access (fr.coppernic.features.barcode.access14 on Access Android 14)
+private static final String SERVICE_PACKAGE_BASE = "fr.coppernic.features.barcode.access";
 private static final String INTENT_ACTION_SCAN = "fr.coppernic.intent.action.SCAN";
 private static final String KEY_PACKAGE = "package";
+```
+
+`OsHelper.getSystemServicePackage()` comes from CpcCore (`fr.coppernic.sdk.core:CpcCore:4.0.4`), it
+resolves the package the same way as the Barcode client. It returns the package of the calling
+application when no service is found.
+
+On other devices, the package is the one of the Barcode Manager application
+(`fr.coppernic.features.barcode.conen` for C-One², ...) or of CpcSystemServices
+(`fr.coppernic.service.cfive` for C-five, ...).
+
+From Android 11 (targetSdk 30 and more), the Barcode service must be visible to find its package.
+Declare it in `AndroidManifest.xml`:
+
+```xml
+<queries>
+    <intent>
+        <action android:name="fr.coppernic.intent.action.SCAN" />
+    </intent>
+</queries>
 ```
 
 Get data read
@@ -102,9 +119,12 @@ private void registerReceiver() {
     IntentFilter filter = new IntentFilter();
     filter.addAction(ACTION_SCAN_SUCCESS);
     filter.addAction(ACTION_SCAN_ERROR);
-    registerReceiver(scanResult, filter);
+    // Broadcasts are sent by the Barcode service, another application
+    ContextCompat.registerReceiver(this, scanResult, filter, ContextCompat.RECEIVER_EXPORTED);
 }
 ```
+
+`RECEIVER_EXPORTED` is mandatory from targetSdk 34 on Android 14.
 For example in the onResume method of an Activity:
 
 ```java
