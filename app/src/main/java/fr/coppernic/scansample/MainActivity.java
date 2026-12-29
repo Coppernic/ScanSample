@@ -360,7 +360,7 @@ public class MainActivity extends AppCompatActivity {
             scanIsStopped = true;
             return false;
         }
-        return super.onKeyDown(keyCode, keyEvent);
+        return super.onKeyUp(keyCode, keyEvent);
     }
 
 }
